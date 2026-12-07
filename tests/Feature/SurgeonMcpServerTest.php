@@ -75,3 +75,21 @@ it('suppresses the write flags off the read-defaulting write-capable commands', 
     expect($lintSchema['properties'] ?? [])->not->toHaveKey('fix')
         ->and($tools['surgeon_lint']->annotations())->toMatchArray(['readOnlyHint' => true]);
 });
+
+it('pins the advertised MCP surface: names, input schemas and abilities', function () {
+    $fixture = Rushing\Surgeon\Tests\Support\McpSurgeonSurfaceCommand::fixturePath();
+
+    // Byte-equal to the pinned fixture. A drift is a deliberate re-pin:
+    // `vendor/bin/testbench mcp:surgeon-surface --write`, reviewed as a diff.
+    expect(Rushing\Surgeon\Mcp\SurgeonMcpSurface::json())->toBe(file_get_contents($fixture));
+
+    // Mounted N; a caller with no grant sees N-1 (surgeon_move is the one gated writer).
+    $server = new SurgeonMcpServer(new FakeTransporter);
+    $mounted = $server->groups()[0]->tools();
+    $visible = (fn (): array => $this->authorizedToolClasses($mounted))->call($server);
+    $pinned = json_decode((string) file_get_contents($fixture), true);
+
+    expect($mounted)->toHaveCount(count($pinned))
+        ->and($visible)->toHaveCount(count($pinned) - 1)
+        ->and(array_map(fn ($tool) => $tool->name(), $visible))->not->toContain('surgeon_move');
+});

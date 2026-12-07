@@ -1,0 +1,290 @@
+[
+    {
+        "name": "surgeon_audit",
+        "inputSchema": {
+            "properties": {
+                "floor": {
+                    "description": "Gate severity floor (pass|warn|fail) \u2014 a gate finding AT or ABOVE it turns the exit code red",
+                    "default": "fail",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "ability": null
+    },
+    {
+        "name": "surgeon_canonicalize",
+        "inputSchema": {
+            "properties": {
+                "base": {
+                    "description": "Project root to canonicalize (default: the app base path)",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "ability": null
+    },
+    {
+        "name": "surgeon_env",
+        "inputSchema": {
+            "properties": {
+                "path": {
+                    "description": "Root to scan (default: the app base path)",
+                    "type": "string"
+                },
+                "example": {
+                    "description": "The documenting dotenv file (default: <path>/.env.example)",
+                    "type": "string"
+                },
+                "env-file": {
+                    "description": "The local dotenv file to check names against (default: <path>/.env)",
+                    "type": "string"
+                },
+                "prune": {
+                    "description": "Extra directory names to skip, beyond vendor/node_modules/.git/storage/build/dist",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "all": {
+                    "description": "List every variable, not just the ones with findings",
+                    "default": false,
+                    "type": "boolean"
+                },
+                "matrix": {
+                    "description": "Show which dotenv file declares each variable",
+                    "default": false,
+                    "type": "boolean"
+                },
+                "config": {
+                    "description": "Also list the config keys the tree reads",
+                    "default": false,
+                    "type": "boolean"
+                },
+                "sites": {
+                    "description": "Show the file:line sites for each variable",
+                    "default": false,
+                    "type": "boolean"
+                },
+                "strict": {
+                    "description": "Exit non-zero if anything is undocumented, unused, or cache-unsafe",
+                    "default": false,
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "ability": null
+    },
+    {
+        "name": "surgeon_lint",
+        "inputSchema": {
+            "properties": {
+                "base": {
+                    "description": "Project root to lint (default: the app base path). Also the overlay source for all-overlay.",
+                    "type": "string"
+                },
+                "root": {
+                    "description": "Additional roots to lint (repeatable); \"all-overlay\" expands to the overlay's required path repos",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "manifest": {
+                    "description": "Where to write the --fix touch-manifest sidecar (default: <base>/.surgeon/lint-manifest.json)",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "ability": null
+    },
+    {
+        "name": "surgeon_move",
+        "inputSchema": {
+            "properties": {
+                "from": {
+                    "description": "Path to a surgeon:trace --out finding-set \u2014 the resolved operation set to apply",
+                    "type": "string"
+                },
+                "apply": {
+                    "description": "Write the changes (default: preview only, no writes)",
+                    "default": false,
+                    "type": "boolean"
+                },
+                "root": {
+                    "description": "Roots this move may touch; edits outside are refused (defaults to the finding-set roots)",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "allow-dirty": {
+                    "description": "Proceed even when uncommitted changes overlap the planned edits (recovery stays manifest-scoped)",
+                    "default": false,
+                    "type": "boolean"
+                },
+                "manifest": {
+                    "description": "Where to write the touch-manifest sidecar (default: <cwd>/.surgeon/move-manifest.json)",
+                    "type": "string"
+                },
+                "no-verify": {
+                    "description": "Skip the deterministic post-write gate",
+                    "default": false,
+                    "type": "boolean"
+                },
+                "no-composer": {
+                    "description": "Within the gate, skip composer dump-autoload",
+                    "default": false,
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "ability": "surgeon.write"
+    },
+    {
+        "name": "surgeon_overlay",
+        "inputSchema": {
+            "properties": {
+                "action": {
+                    "description": "list|diff|add|remove|materialize|teardown|sync",
+                    "type": "string"
+                },
+                "target": {
+                    "description": "add=<path-url>, remove=<url|package>, diff/sync=<sibling repo path>",
+                    "type": "string"
+                },
+                "base": {
+                    "description": "Project root whose overlay to operate on (default: the app base path)",
+                    "type": "string"
+                },
+                "require": {
+                    "description": "With add \u2014 the version constraint to require for the added package (e.g. dev-main)",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "With add \u2014 the package name for --require (default: read from the target checkout)",
+                    "type": "string"
+                },
+                "against": {
+                    "description": "With diff/sync \u2014 sibling project root providing the canonical path-repo set",
+                    "type": "string"
+                },
+                "manifest": {
+                    "description": "Where to write the touch-manifest sidecar (default: <base>/.surgeon/overlay-manifest.json)",
+                    "type": "string"
+                }
+            },
+            "type": "object",
+            "required": [
+                "action"
+            ]
+        },
+        "ability": null
+    },
+    {
+        "name": "surgeon_ping",
+        "inputSchema": {
+            "type": "object",
+            "properties": {}
+        },
+        "ability": null
+    },
+    {
+        "name": "surgeon_replay",
+        "inputSchema": {
+            "properties": {
+                "fixture": {
+                    "description": "Path to a campaign fixture JSON (name, beforeRef, afterRef, pairs)",
+                    "type": "string"
+                },
+                "repo": {
+                    "description": "Repository whose history holds the campaign (defaults to the app base path)",
+                    "type": "string"
+                },
+                "out": {
+                    "description": "Write the JSON delta to this file (implies --json)",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "ability": null
+    },
+    {
+        "name": "surgeon_rewrite",
+        "inputSchema": {
+            "properties": {
+                "from": {
+                    "description": "Path to a JSON literal-edit set \u2014 a list of {file, old, new",
+                    "type": "string"
+                },
+                "apply": {
+                    "description": "Write the changes (default: preview only, no writes)",
+                    "default": false,
+                    "type": "boolean"
+                },
+                "root": {
+                    "description": "Roots this rewrite may touch; edits outside are refused (defaults to no fence)",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "ability": null
+    },
+    {
+        "name": "surgeon_trace",
+        "inputSchema": {
+            "properties": {
+                "symbol": {
+                    "description": "Audit references to an exact fully-qualified name (repeatable \u2014 a set of symbols moving together)",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "namespace": {
+                    "description": "Audit references to a namespace prefix and everything under it (repeatable)",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "pattern": {
+                    "description": "Audit references whose FQN matches this regex",
+                    "type": "string"
+                },
+                "dir": {
+                    "description": "Audit inbound references to every symbol declared under this directory",
+                    "type": "string"
+                },
+                "to": {
+                    "description": "Canonical destination FQN \u2014 turns the audit into a relocation pre-pass (cycle risk). With multiple --symbol/--namespace it is the ONE destination the whole ATOMIC CLUSTER lands in.",
+                    "type": "string"
+                },
+                "root": {
+                    "description": "Root directories to scan (absolute or cwd-relative); defaults to the app base path",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "out": {
+                    "description": "Write the JSON finding-set to this file (implies --json)",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "ability": null
+    }
+]
