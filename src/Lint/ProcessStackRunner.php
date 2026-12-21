@@ -47,8 +47,8 @@ class ProcessStackRunner implements StackRunner
     }
 
     /**
-     * Prefix a PHP-shebang script with the parent's own interpreter so the child inherits its memory limit
-     * rather than the shebang's. Decided by reading the script, not by its name: a bare `pint` on PATH, a
+     * Prefix a PHP-shebang script with the parent's own interpreter and the parent's `memory_limit`, so the
+     * child inherits both rather than the shebang's interpreter and its ini default. Decided by reading the script, not by its name: a bare `pint` on PATH, a
      * node script, or a binary with no shebang is passed through untouched.
      *
      * @param  list<string>  $command
@@ -61,7 +61,12 @@ class ProcessStackRunner implements StackRunner
             return $command;
         }
 
-        return array_merge([PHP_BINARY], $command);
+        // The interpreter alone does not carry the limit: a child PHP reads its own ini, so the parent's
+        // runtime `memory_limit` (a Composer script's 1536M, a `-d` flag, an ini_set) is forwarded explicitly.
+        $limit = ini_get('memory_limit');
+        $settings = is_string($limit) && $limit !== '' ? ['-d', 'memory_limit='.$limit] : [];
+
+        return array_merge([PHP_BINARY], $settings, $command);
     }
 
     private function isPhpScript(string $path): bool

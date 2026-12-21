@@ -88,17 +88,26 @@ it('expands --root=all-overlay to the overlay required path repos', function () 
 
 it('fails the check when a root whose only stack applied could not execute', function () {
     $root = surgeon_tmp('cmd-lint-dead');
-    // A pint.json anchors intent, so the stack APPLIES; there is no vendor/bin/pint and no pint on PATH,
-    // so nothing spawns. This is the state ~/Workspaces/php/packages/splicewire/laravel-circuit-spine
-    // and .../laravel-knowledge-spine are in today — both pint-only, both previously exit 0.
+    // A pint.json anchors intent, so the stack APPLIES; there is no vendor/bin/pint, so `binary()` falls
+    // back to a bare `pint`, and nothing spawns. This is the state ~/Workspaces/php/packages/splicewire/
+    // laravel-circuit-spine and .../laravel-knowledge-spine are in today — both pint-only, both previously
+    // exit 0. "No pint on PATH" is built here, not assumed: Composer scripts put vendor/bin (and its pint)
+    // on PATH, so PATH is pointed at an empty directory for the run and restored after.
     surgeon_write($root.'/pint.json', '{}');
+    $emptyBin = surgeon_tmp('cmd-lint-dead-path');
+    $path = getenv('PATH');
+    putenv('PATH='.$emptyBin);
 
-    $this->artisan('surgeon:lint', ['--base' => $root])
-        ->expectsOutputToContain('0 of 1 applicable stack(s) ran')
-        ->expectsOutputToContain('could not execute')
-        ->assertExitCode(Command::FAILURE);
-
-    surgeon_rrmdir($root);
+    try {
+        $this->artisan('surgeon:lint', ['--base' => $root])
+            ->expectsOutputToContain('0 of 1 applicable stack(s) ran')
+            ->expectsOutputToContain('could not execute')
+            ->assertExitCode(Command::FAILURE);
+    } finally {
+        $path === false ? putenv('PATH') : putenv('PATH='.$path);
+        surgeon_rrmdir($emptyBin);
+        surgeon_rrmdir($root);
+    }
 });
 
 it('keeps passing a root where no stack applies at all', function () {

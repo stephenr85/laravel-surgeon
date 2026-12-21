@@ -34,18 +34,29 @@ it('runs a PHP-shebang binary with the parent interpreter, memory limit and XDEB
         ]);
         PHP);
 
-    $result = (new ProcessStackRunner)->run($dir, [$pint, '--test']);
+    // Parity with the parent only proves inheritance when the parent's limit differs from what the child
+    // would get on its own; under Composer (1536M) and under a direct run (the ini default) it might not.
+    // Set a parent value no ini default uses, and restore it, so the test is red wherever the runner drops it.
+    $previous = ini_get('memory_limit');
+    ini_set('memory_limit', '1111M');
 
-    surgeon_rrmdir($dir);
+    try {
+        $result = (new ProcessStackRunner)->run($dir, [$pint, '--test']);
+        $parentLimit = ini_get('memory_limit');
+    } finally {
+        ini_set('memory_limit', (string) $previous);
+        surgeon_rrmdir($dir);
+    }
 
-    expect($result->ran)->toBeTrue()
+    expect($parentLimit)->toBe('1111M')
+        ->and($result->ran)->toBeTrue()
         ->and($result->exitCode)->toBe(0);
 
     $child = json_decode($result->output, true);
 
     expect($child)->toBeArray()
         ->and($child['binary'])->toBe(PHP_BINARY)
-        ->and($child['memory_limit'])->toBe(ini_get('memory_limit'))
+        ->and($child['memory_limit'])->toBe($parentLimit)
         ->and($child['xdebug_mode'])->toBe('off')
         // argv is still the script and its own arguments — the interpreter is not visible to the tool.
         ->and($child['argv'])->toBe([$pint, '--test']);
